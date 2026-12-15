@@ -68,6 +68,7 @@ SRC_FILES += \
   $(PROJ_DIR)/src/btn.c \
   $(PROJ_DIR)/src/led.c \
   $(PROJ_DIR)/src/log.c \
+  $(PROJ_DIR)/src/usb.c \
   $(PROJ_DIR)/src/main.c \
 
 # Include folders common to all targets
