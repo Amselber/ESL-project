@@ -7,9 +7,6 @@
 #include "app.h"
 #include "app_error.h"
 #include "app_timer.h"
-#include "app_usbd.h"
-#include "log.h"
-#include "cli.h"
 #include "nrf_drv_clock.h"
 #include "nrf_drv_gpiote.h"
 #include "usb.h"
@@ -49,20 +46,12 @@ int main(void) {
   timer_init();
   gpiote_init();
 
-  usb_init();
-  log_init();
-  cli_init();
-
-  usb_start();
+  usb_log_cdc_init();
 
   app_init();
 
   while (true) {
-    while (app_usbd_event_queue_process()) {
-      /* Разбираем события USB-стека */
-    };
     app_process();
-    log_usb_process();
-    // cli_process();
+    usb_log_cdc_process();
   }
 }

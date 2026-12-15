@@ -1,32 +1,3 @@
-/**
- * Copyright 2021 Evgeniy Morozov
- *
- * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided that the following conditions are met:
- *
- * 1. Redistributions of source code must retain the above copyright notice,
- * this list of conditions and the following disclaimer.
- *
- * 2. Redistributions in binary form must reproduce the above copyright notice,
- * this list of conditions and the following disclaimer in the documentation
- * and/or other materials provided with the distribution.
- *
- * 3. Neither the name of the copyright holder nor the names of its contributors
- * may be used to endorse or promote products derived from this software without
- * specific prior written permission.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
- * AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
- * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
- * ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
- * LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
- * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
- * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
- * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT,
- * STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY
- * WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
- * SUCH DAMAGE
-*/
 #ifndef APP_CONFIG_H
 #define APP_CONFIG_H
 
@@ -120,7 +91,7 @@
 
 // <o> LOG_BACKEND_USB_INIT_STACK - Init the USB stack during USB log backend init procedure
 #ifndef LOG_BACKEND_USB_INIT_STACK
-#define LOG_BACKEND_USB_INIT_STACK 0
+#define LOG_BACKEND_USB_INIT_STACK 1
 #endif
 
 // <o> LOG_BACKEND_USB_UTILIZE_POWER_EVENTS - Start the USB backend based on power
@@ -128,46 +99,4 @@
 #define LOG_BACKEND_USB_UTILIZE_POWER_EVENTS 1
 #endif
 
-// </e>
-
-// </h>
-//==========================================================
-
-// <h> nrf_cli_cdc_acm - CDC ACM command line interface transport
-
-//==========================================================
-// <q> NRF_CLI_CDC_ACM_ENABLED  - Enable/disable the CLI CDC ACM module.
-
-
-#ifndef NRF_CLI_CDC_ACM_ENABLED
-#define NRF_CLI_CDC_ACM_ENABLED 1
-#endif
-
-// <o> NRF_CLI_CDC_ACM_COMM_INTERFACE - COMM interface number.
-#ifndef NRF_CLI_CDC_ACM_COMM_INTERFACE
-#define NRF_CLI_CDC_ACM_COMM_INTERFACE 0
-#endif
-
-// <s> NRF_CLI_CDC_ACM_COMM_EPIN - COMM IN endpoint number.
-#ifndef NRF_CLI_CDC_ACM_COMM_EPIN
-#define NRF_CLI_CDC_ACM_COMM_EPIN NRF_DRV_USBD_EPIN2
-#endif
-
-// <o> NRF_CLI_CDC_ACM_DATA_INTERFACE - DATA interface number.
-#ifndef NRF_CLI_CDC_ACM_DATA_INTERFACE
-#define NRF_CLI_CDC_ACM_DATA_INTERFACE 1
-#endif
-
-// <s> NRF_CLI_CDC_ACM_DATA_EPIN - DATA IN endpoint number.
-#ifndef NRF_CLI_CDC_ACM_DATA_EPIN
-#define NRF_CLI_CDC_ACM_DATA_EPIN NRF_DRV_USBD_EPIN1
-#endif
-
-// <s> NRF_CLI_CDC_ACM_DATA_EPOUT - DATA OUT endpoint number.
-#ifndef NRF_CLI_CDC_ACM_DATA_EPOUT
-#define NRF_CLI_CDC_ACM_DATA_EPOUT NRF_DRV_USBD_EPOUT1
-#endif
-
-// </h>
-//==========================================================
 #endif
