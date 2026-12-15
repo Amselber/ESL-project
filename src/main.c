@@ -9,6 +9,7 @@
 #include "app_timer.h"
 #include "app_usbd.h"
 #include "log.h"
+#include "cli.h"
 #include "nrf_drv_clock.h"
 #include "nrf_drv_gpiote.h"
 #include "usb.h"
@@ -50,6 +51,7 @@ int main(void) {
 
   usb_init();
   log_init();
+  cli_init();
 
   usb_start();
 
@@ -61,5 +63,6 @@ int main(void) {
     };
     app_process();
     log_usb_process();
+    // cli_process();
   }
 }

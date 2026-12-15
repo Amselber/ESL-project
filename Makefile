@@ -60,6 +60,9 @@ SRC_FILES += \
   $(SDK_ROOT)/components/libraries/ringbuf/nrf_ringbuf.c \
   $(SDK_ROOT)/components/libraries/sortlist/nrf_sortlist.c \
   $(SDK_ROOT)/components/libraries/strerror/nrf_strerror.c \
+  $(SDK_ROOT)/components/libraries/cli/nrf_cli.c \
+  $(SDK_ROOT)/components/libraries/cli/rtt/nrf_cli_rtt.c \
+  $(SDK_ROOT)/components/libraries/cli/uart/nrf_cli_uart.c \
   $(SDK_ROOT)/external/fprintf/nrf_fprintf.c \
   $(SDK_ROOT)/external/fprintf/nrf_fprintf_format.c \
   $(SDK_ROOT)/external/utf_converter/utf.c \
@@ -68,7 +71,9 @@ SRC_FILES += \
   $(PROJ_DIR)/src/btn.c \
   $(PROJ_DIR)/src/led.c \
   $(PROJ_DIR)/src/log.c \
+  $(PROJ_DIR)/src/cli.c \
   $(PROJ_DIR)/src/usb.c \
+  $(PROJ_DIR)/src/nrf_cli_cdc_acm.c \
   $(PROJ_DIR)/src/main.c \
 
 # Include folders common to all targets
