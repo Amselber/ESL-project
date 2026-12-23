@@ -110,4 +110,10 @@
 #define NRF_CLI_RTT_ENABLED            0
 #define NRF_CLI_UART_ENABLED           0
 
+/* Команды, зарегистрированные в самих модулях SDK (не в nrf_cli.c) */
+#define NRF_LOG_CLI_CMDS                0   /* убирает "log"    */
+#define NRF_BALLOC_CLI_CMDS             0   /* убирает "balloc" */
+#define NRF_QUEUE_CLI_CMDS              0   /* убирает "queue"  */
+#define NRF_HELP_CLI_CMDS              0   /* убирает "queue"  */
+
 #endif

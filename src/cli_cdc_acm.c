@@ -30,7 +30,9 @@ STATIC_ASSERT(CLI_CDC_DATA_EPOUT != LOG_BACKEND_USB_CDC_ACM_DATA_EPOUT);
 #endif
 
 #define CLI_RX_QUEUE_SIZE (4 * NRF_DRV_USBD_EPSIZE)
-#define CLI_TX_BUFFER_SIZE 256 /* должно быть >= 2 * NRF_DRV_USBD_EPSIZE */
+#define CLI_TX_BUFFER_SIZE 512 /* должно быть >= 2 * NRF_DRV_USBD_EPSIZE */
+#define CLI_TX_WAIT_ITERS                                                      \
+  200 /* сколько раз прогнать очередь событий, прежде чем сдаться */
 
 static void cli_cdc_acm_user_ev_handler(app_usbd_class_inst_t const *p_inst,
                                         app_usbd_cdc_acm_user_event_t event);
@@ -38,7 +40,8 @@ static void cli_cdc_acm_user_ev_handler(app_usbd_class_inst_t const *p_inst,
 APP_USBD_CDC_ACM_GLOBAL_DEF(m_cli_cdc_acm, cli_cdc_acm_user_ev_handler,
                             CLI_CDC_COMM_INTERFACE, CLI_CDC_DATA_INTERFACE,
                             CLI_CDC_COMM_EPIN, CLI_CDC_DATA_EPIN,
-                            CLI_CDC_DATA_EPOUT, APP_USBD_CDC_COMM_PROTOCOL_AT_V250);
+                            CLI_CDC_DATA_EPOUT,
+                            APP_USBD_CDC_COMM_PROTOCOL_AT_V250);
 
 /* ------------------------------- RX ------------------------------- */
 NRF_QUEUE_DEF(uint8_t, m_rx_queue, CLI_RX_QUEUE_SIZE, NRF_QUEUE_MODE_OVERFLOW);
@@ -107,8 +110,8 @@ static void tx_kick(void) {
     chunk = NRF_DRV_USBD_EPSIZE;
   }
 
-  ret_code_t ret = app_usbd_cdc_acm_write(&m_cli_cdc_acm, &m_tx_ring[m_tx_tail],
-                                          chunk);
+  ret_code_t ret =
+      app_usbd_cdc_acm_write(&m_cli_cdc_acm, &m_tx_ring[m_tx_tail], chunk);
   if (ret == NRF_SUCCESS) {
     m_tx_busy = true;
     m_tx_inflight = chunk;
@@ -230,19 +233,62 @@ static ret_code_t cli_cdc_acm_read(nrf_cli_transport_t const *p_transport,
 static ret_code_t cli_cdc_acm_write(nrf_cli_transport_t const *p_transport,
                                     void const *p_data, size_t length,
                                     size_t *p_cnt) {
+  // UNUSED_PARAMETER(p_transport);
+  // ASSERT(p_cnt != NULL);
+
+  // if (!m_port_open) {
+  //   /* Хост не открыл порт — «съедаем» вывод, чтобы CLI не встал. */
+  //   *p_cnt = length;
+  //   return NRF_SUCCESS;
+  // }
+
+  // /* Успели скопировать меньше length — nrf_cli допишет остаток после
+  //  * NRF_CLI_TRANSPORT_EVT_TX_RDY. */
+  // *p_cnt = tx_ring_put(p_data, length);
+  // tx_kick();
+  // return NRF_SUCCESS;
   UNUSED_PARAMETER(p_transport);
   ASSERT(p_cnt != NULL);
 
+  uint8_t const *p = (uint8_t const *)p_data;
+
   if (!m_port_open) {
-    /* Хост не открыл порт — «съедаем» вывод, чтобы CLI не встал. */
+    /* Хост не открыл порт: «съедаем» вывод, чтобы nrf_cli не встал. */
     *p_cnt = length;
     return NRF_SUCCESS;
   }
 
-  /* Успели скопировать меньше length — nrf_cli допишет остаток после
-   * NRF_CLI_TRANSPORT_EVT_TX_RDY. */
-  *p_cnt = tx_ring_put(p_data, length);
-  tx_kick();
+  size_t put = 0;
+  uint32_t iters = 0;
+
+  while (put < length) {
+    put += tx_ring_put(&p[put], length - put);
+    tx_kick();
+
+    if (put == length) {
+      break;
+    }
+
+    /* Кольцо заполнено. ВАЖНО: cli_write() в nrf_cli при p_cnt == 0 уходит
+     * в while(tx_rdy == 0) и не выйдет оттуда никогда — события USB
+     * разбираются в главном цикле, который мы сейчас и блокируем.
+     * Поэтому сами вычерпываем очередь событий: TX_DONE освободит место. */
+    if (++iters > CLI_TX_WAIT_ITERS) {
+      break; /* хост не забирает данные — теряем остаток, но не вешаемся */
+    }
+
+    while (app_usbd_event_queue_process()) {
+      /* разбираем события USB: TX_DONE → tx_ring_skip() → место в кольце */
+    }
+  }
+
+  if (put < length) {
+    NRF_LOG_DEBUG("CLI: TX overflow, %d bytes dropped", (int)(length - put));
+  }
+
+  /* Всегда сообщаем, что «приняли всё»: остаток отброшен, зато nrf_cli
+   * не встанет в бесконечное ожидание NRF_CLI_TRANSPORT_EVT_TX_RDY. */
+  *p_cnt = length;
   return NRF_SUCCESS;
 }
 
