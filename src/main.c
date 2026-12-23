@@ -5,6 +5,7 @@
  */
 
 #include "app.h"
+#include "cli.h"
 #include "app_error.h"
 #include "app_timer.h"
 #include "nrf_drv_clock.h"
@@ -47,11 +48,12 @@ int main(void) {
   gpiote_init();
 
   usb_log_cdc_init();
-
+  cli_init();
   app_init();
 
   while (true) {
     app_process();
     usb_log_cdc_process();
+    cli_process();
   }
 }

@@ -274,3 +274,17 @@ void app_process(void) {
   // Индикация текущего режима на LED_Y
   update_led1_indication();
 }
+
+void app_hsv_get(uint16_t *p_h, uint8_t *p_s, uint8_t *p_v) {
+  *p_h = curr_h;
+  *p_s = curr_s;
+  *p_v = curr_v;
+}
+
+void app_hsv_set(uint16_t h, uint8_t s, uint8_t v) {
+  curr_h = h % 360;
+  curr_s = (s > 100) ? 100 : s;
+  curr_v = (v > 100) ? 100 : v;
+  update_led2_hsv(curr_h, curr_s, curr_v);
+  NRF_LOG_INFO("[APP] CLI: HSV(%d, %d, %d)", curr_h, curr_s, curr_v);
+}
