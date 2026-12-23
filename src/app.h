@@ -1,6 +1,10 @@
 #ifndef APP_H
 #define APP_H
 
+#include <stdint.h>
+void app_hsv_get(uint16_t * p_h, uint8_t * p_s, uint8_t * p_v);
+void app_hsv_set(uint16_t h, uint8_t s, uint8_t v);
+
 void app_init(void);
 void app_process(void);
 

@@ -99,4 +99,15 @@
 #define LOG_BACKEND_USB_UTILIZE_POWER_EVENTS 1
 #endif
 
+#define NRF_CLI_ENABLED              1
+#define NRF_CLI_ARGC_MAX             12
+#define NRF_CLI_BUILD_IN_CMDS_ENABLED 1
+#define NRF_CLI_CMD_BUFF_SIZE        128
+#define NRF_CLI_PRINTF_BUFF_SIZE     128
+#define NRF_CLI_HISTORY_ENABLED      1
+#define NRF_CLI_HISTORY_SIZE         4
+#define NRF_CLI_CDC_ACM_ENABLED      0   /* именно это и убирает #error */
+#define NRF_CLI_RTT_ENABLED          0   /* можно выкинуть nrf_cli_rtt.c */
+#define NRF_CLI_UART_ENABLED         0
+
 #endif

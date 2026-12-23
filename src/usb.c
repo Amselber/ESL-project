@@ -8,6 +8,11 @@
 #include "app_usbd.h"
 #include "app_usbd_cdc_acm.h"
 
+#include "cli.h"
+
+#define CLI_RX_CHUNK 64
+static uint8_t m_cli_rx_buffer[CLI_RX_CHUNK];
+
 #define READ_SIZE 1
 
 static char m_rx_buffer[READ_SIZE];
@@ -28,43 +33,38 @@ APP_USBD_CDC_ACM_GLOBAL_DEF(usb_cdc_acm, usb_ev_handler, CDC_ACM_COMM_INTERFACE,
                             CDC_ACM_DATA_EPIN, CDC_ACM_DATA_EPOUT,
                             APP_USBD_CDC_COMM_PROTOCOL_NONE);
 
+ret_code_t usb_cli_cdc_write(uint8_t const * p_data, size_t length) {
+  return app_usbd_cdc_acm_write(&usb_cdc_acm, p_data, length);
+}
+
 static void usb_ev_handler(app_usbd_class_inst_t const *p_inst,
                            app_usbd_cdc_acm_user_event_t event) {
   switch (event) {
-  case APP_USBD_CDC_ACM_USER_EVT_PORT_OPEN: {
-    ret_code_t ret;
-    ret = app_usbd_cdc_acm_read(&usb_cdc_acm, m_rx_buffer, READ_SIZE);
-    UNUSED_VARIABLE(ret);
+  case APP_USBD_CDC_ACM_USER_EVT_PORT_OPEN:
+    cli_usb_port_open();
+    (void)app_usbd_cdc_acm_read(&usb_cdc_acm, m_cli_rx_buffer,
+                                sizeof(m_cli_rx_buffer));
     break;
-  }
-  case APP_USBD_CDC_ACM_USER_EVT_PORT_CLOSE: {
+
+  case APP_USBD_CDC_ACM_USER_EVT_PORT_CLOSE:
+    cli_usb_port_close();
     break;
-  }
-  case APP_USBD_CDC_ACM_USER_EVT_TX_DONE: {
-    // NRF_LOG_INFO("tx done");
+
+  case APP_USBD_CDC_ACM_USER_EVT_TX_DONE:
+    cli_usb_tx_done();
     break;
-  }
+
   case APP_USBD_CDC_ACM_USER_EVT_RX_DONE: {
     ret_code_t ret;
     do {
-      /*Get amount of data transfered*/
-      // size_t size = app_usbd_cdc_acm_rx_size(&usb_cdc_acm);
-      // NRF_LOG_INFO("rx size: %d", size);
-
-      /* It's the simple version of an echo. Note that writing doesn't
-       * block execution, and if we have a lot of characters to read and
-       * write, some characters can be missed.
-       */
-      if (m_rx_buffer[0] == '\r' || m_rx_buffer[0] == '\n') {
-        ret = app_usbd_cdc_acm_write(&usb_cdc_acm, "\r\n", 2);
-      } else {
-        ret = app_usbd_cdc_acm_write(&usb_cdc_acm, m_rx_buffer, READ_SIZE);
+      size_t size = app_usbd_cdc_acm_rx_size(&usb_cdc_acm);
+      if (size > 0) {
+        cli_usb_rx(m_cli_rx_buffer, size);
       }
-
-      /* Fetch data until internal buffer is empty */
-      ret = app_usbd_cdc_acm_read(&usb_cdc_acm, m_rx_buffer, READ_SIZE);
+      /* Взводим следующее чтение, пока внутренний буфер не пуст */
+      ret = app_usbd_cdc_acm_read(&usb_cdc_acm, m_cli_rx_buffer,
+                                  sizeof(m_cli_rx_buffer));
     } while (ret == NRF_SUCCESS);
-
     break;
   }
   default:

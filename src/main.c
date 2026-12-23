@@ -11,6 +11,7 @@
 #include "nrf_drv_gpiote.h"
 #include "usb.h"
 #include <stdbool.h>
+#include "cli.h"
 
 // Включаем низкочастотный генератор LFCLK (обязательно для app_timer!)
 static void lfclk_init(void) {
@@ -47,11 +48,12 @@ int main(void) {
   gpiote_init();
 
   usb_log_cdc_init();
-
+  cli_init();
   app_init();
 
   while (true) {
     app_process();
     usb_log_cdc_process();
+    cli_process();
   }
 }
