@@ -288,3 +288,53 @@ void app_hsv_set(uint16_t h, uint8_t s, uint8_t v) {
   update_led2_hsv(curr_h, curr_s, curr_v);
   NRF_LOG_INFO("[APP] CLI: HSV(%d, %d, %d)", curr_h, curr_s, curr_v);
 }
+
+/** @brief RGB (0..255) -> HSV (H: 0..359, S: 0..100, V: 0..100) */
+static void rgb_to_hsv(uint8_t r, uint8_t g, uint8_t b, uint16_t *p_h,
+                       uint8_t *p_s, uint8_t *p_v) {
+  uint8_t max = (r > g) ? ((r > b) ? r : b) : ((g > b) ? g : b);
+  uint8_t min = (r < g) ? ((r < b) ? r : b) : ((g < b) ? g : b);
+  uint8_t delta = (uint8_t)(max - min);
+
+  *p_v = (uint8_t)(((uint32_t)max * 100u) / 255u);
+  *p_s = (max == 0) ? 0 : (uint8_t)(((uint32_t)delta * 100u) / max);
+
+  if (delta == 0) {
+    *p_h = 0; /* насыщенность 0 — оттенок не определён */
+    return;
+  }
+
+  int32_t h;
+  if (max == r) {
+    h = (60 * ((int32_t)g - (int32_t)b)) / (int32_t)delta;
+  } else if (max == g) {
+    h = 120 + (60 * ((int32_t)b - (int32_t)r)) / (int32_t)delta;
+  } else {
+    h = 240 + (60 * ((int32_t)r - (int32_t)g)) / (int32_t)delta;
+  }
+  if (h < 0) {
+    h += 360;
+  }
+  *p_h = (uint16_t)(h % 360);
+}
+
+void app_rgb_set(uint8_t r, uint8_t g, uint8_t b) {
+  uint16_t h;
+  uint8_t s, v;
+
+  rgb_to_hsv(r, g, b, &h, &s, &v);
+
+  if (s == 0) {
+    /* серый/чёрный/белый: оттенок не определён — оставляем текущий,
+     * чтобы его можно было «вернуть» кнопкой, поднимая насыщенность */
+    h = curr_h;
+  }
+
+  curr_h = h;
+  curr_s = s;
+  curr_v = v;
+
+  update_led2_hsv(curr_h, curr_s, curr_v);
+  NRF_LOG_INFO("[APP] CLI: RGB(%d, %d, %d) -> HSV(%d, %d, %d)", (int)r, (int)g,
+               (int)b, (int)curr_h, (int)curr_s, (int)curr_v);
+}
