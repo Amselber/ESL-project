@@ -5,10 +5,11 @@
 #include "cli_cdc_acm.h"
 
 #include "app.h"
+#include "app_config.h"
 #include "app_error.h"
+#include "color_pallete.h"
 #include "nrf_cli.h"
 #include "nrf_log.h"
-#include "app_config.h"
 
 #if APP_CLI_ENABLED
 
@@ -45,6 +46,239 @@ static bool parse_u32(char const *p_str, uint32_t *p_out) {
   *p_out = val;
   return true;
 }
+
+/* -------------------------- палитра цветов -------------------------- */
+#define PALETTE_NAME_MAX (COLOR_NAME_MAX_LEN - 1)
+
+static bool color_name_valid(char const *p_name) {
+  if ((p_name == NULL) || (p_name[0] == '\0')) {
+    return false;
+  }
+  return strlen(p_name) <= PALETTE_NAME_MAX;
+}
+
+static bool color_name_char_ok(char c) {
+  return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+         (c >= '0' && c <= '9') || (c == '_') || (c == '-');
+}
+
+static bool color_name_ok(char const *p_name) {
+  if (!color_name_valid(p_name)) {
+    return false;
+  }
+  for (char const *p = p_name; *p != '\0'; p++) {
+    if (!color_name_char_ok(*p)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+static void palette_print_err(nrf_cli_t const *p_cli, ret_code_t code) {
+  if (code == NRF_ERROR_NO_MEM) {
+    nrf_cli_fprintf(p_cli, NRF_CLI_ERROR, "Palette is full (max %d colors)\r\n",
+                    COLOR_PALETTE_MAX);
+  } else if (code == NRF_ERROR_NOT_FOUND) {
+    nrf_cli_fprintf(p_cli, NRF_CLI_ERROR, "No such color\r\n");
+  } else {
+    nrf_cli_fprintf(p_cli, NRF_CLI_ERROR,
+                    "Bad color name (1..%d chars: [A-Za-z0-9_-])\r\n",
+                    PALETTE_NAME_MAX);
+  }
+}
+
+/* add_rgb_color <r> <g> <b> <name> */
+static void cmd_add_rgb_color(nrf_cli_t const *p_cli, size_t argc,
+                              char **argv) {
+  uint32_t r, g, b;
+
+  if (nrf_cli_help_requested(p_cli)) {
+    nrf_cli_help_print(p_cli, NULL, 0);
+    return;
+  }
+  if ((argc != 5) || !color_name_ok(argv[4]) || !parse_u32(argv[1], &r) ||
+      !parse_u32(argv[2], &g) || !parse_u32(argv[3], &b) || (r > 255) ||
+      (g > 255) || (b > 255)) {
+    nrf_cli_fprintf(p_cli, NRF_CLI_ERROR,
+                    "Usage: add_rgb_color <r 0..255> <g 0..255> <b 0..255> "
+                    "<name>\r\n");
+    return;
+  }
+
+  hsv_color_t c;
+  /* rgb -> hsv: та же формула, что в app.c */
+  uint8_t max = (r > g) ? ((r > b) ? (uint8_t)r : (uint8_t)b)
+                        : ((g > b) ? (uint8_t)g : (uint8_t)b);
+  uint8_t min = (r < g) ? ((r < b) ? (uint8_t)r : (uint8_t)b)
+                        : ((g < b) ? (uint8_t)g : (uint8_t)b);
+  uint8_t delta = (uint8_t)(max - min);
+  c.v = (uint8_t)((max * 100u) / 255u);
+  c.s = (max == 0) ? 0 : (uint8_t)((delta * 100u) / max);
+  c.h = 0;
+  if (delta != 0) {
+    int32_t h;
+    if (max == r) {
+      h = (60 * ((int32_t)g - (int32_t)b)) / (int32_t)delta;
+    } else if (max == g) {
+      h = 120 + (60 * ((int32_t)b - (int32_t)r)) / (int32_t)delta;
+    } else {
+      h = 240 + (60 * ((int32_t)r - (int32_t)g)) / (int32_t)delta;
+    }
+    if (h < 0) {
+      h += 360;
+    }
+    c.h = (uint16_t)(h % 360);
+  }
+
+  ret_code_t ret = color_palette_set(argv[4], &c);
+  if (ret != NRF_SUCCESS) {
+    palette_print_err(p_cli, ret);
+    return;
+  }
+  nrf_cli_fprintf(p_cli, NRF_CLI_NORMAL,
+                  "Color '%s' stored: H=%d S=%d V=%d\r\n", argv[4], (int)c.h,
+                  (int)c.s, (int)c.v);
+}
+NRF_CLI_CMD_REGISTER(add_rgb_color, NULL,
+                     "Add RGB color: add_rgb_color <r> <g> <b> <name>",
+                     cmd_add_rgb_color);
+
+/* add_hsv_color <h> <s> <v> <name> */
+static void cmd_add_hsv_color(nrf_cli_t const *p_cli, size_t argc,
+                              char **argv) {
+  uint32_t h, s, v;
+
+  if (nrf_cli_help_requested(p_cli)) {
+    nrf_cli_help_print(p_cli, NULL, 0);
+    return;
+  }
+  if ((argc != 5) || !color_name_ok(argv[4]) || !parse_u32(argv[1], &h) ||
+      !parse_u32(argv[2], &s) || !parse_u32(argv[3], &v) || (h > 359) ||
+      (s > 100) || (v > 100)) {
+    nrf_cli_fprintf(p_cli, NRF_CLI_ERROR,
+                    "Usage: add_hsv_color <h 0..359> <s 0..100> <v 0..100> "
+                    "<name>\r\n");
+    return;
+  }
+
+  hsv_color_t c = {.h = (uint16_t)h, .s = (uint8_t)s, .v = (uint8_t)v};
+  ret_code_t ret = color_palette_set(argv[4], &c);
+  if (ret != NRF_SUCCESS) {
+    palette_print_err(p_cli, ret);
+    return;
+  }
+  nrf_cli_fprintf(p_cli, NRF_CLI_NORMAL,
+                  "Color '%s' stored: H=%d S=%d V=%d\r\n", argv[4], (int)h,
+                  (int)s, (int)v);
+}
+NRF_CLI_CMD_REGISTER(add_hsv_color, NULL,
+                     "Add HSV color: add_hsv_color <h> <s> <v> <name>",
+                     cmd_add_hsv_color);
+
+/* add_current_color <name> */
+static void cmd_add_current_color(nrf_cli_t const *p_cli, size_t argc,
+                                  char **argv) {
+  if (nrf_cli_help_requested(p_cli)) {
+    nrf_cli_help_print(p_cli, NULL, 0);
+    return;
+  }
+  if ((argc != 2) || !color_name_ok(argv[1])) {
+    nrf_cli_fprintf(p_cli, NRF_CLI_ERROR,
+                    "Usage: add_current_color <name>\r\n");
+    return;
+  }
+
+  hsv_color_t c;
+  app_hsv_get(&c.h, &c.s, &c.v);
+  ret_code_t ret = color_palette_set(argv[1], &c);
+  if (ret != NRF_SUCCESS) {
+    palette_print_err(p_cli, ret);
+    return;
+  }
+  nrf_cli_fprintf(p_cli, NRF_CLI_NORMAL,
+                  "Current color stored as '%s': H=%d S=%d V=%d\r\n", argv[1],
+                  (int)c.h, (int)c.s, (int)c.v);
+}
+NRF_CLI_CMD_REGISTER(
+    add_current_color, NULL,
+    "Save current color under a name: add_current_color <name>",
+    cmd_add_current_color);
+
+/* del_color <name> */
+static void cmd_del_color(nrf_cli_t const *p_cli, size_t argc, char **argv) {
+  if (nrf_cli_help_requested(p_cli)) {
+    nrf_cli_help_print(p_cli, NULL, 0);
+    return;
+  }
+  if (argc != 2) {
+    nrf_cli_fprintf(p_cli, NRF_CLI_ERROR, "Usage: del_color <name>\r\n");
+    return;
+  }
+
+  ret_code_t ret = color_palette_remove(argv[1]);
+  if (ret != NRF_SUCCESS) {
+    palette_print_err(p_cli, ret);
+    return;
+  }
+  nrf_cli_fprintf(p_cli, NRF_CLI_NORMAL, "Color '%s' removed\r\n", argv[1]);
+}
+NRF_CLI_CMD_REGISTER(del_color, NULL, "Delete saved color: del_color <name>",
+                     cmd_del_color);
+
+/* apply_color <name> */
+static void cmd_apply_color(nrf_cli_t const *p_cli, size_t argc, char **argv) {
+  if (nrf_cli_help_requested(p_cli)) {
+    nrf_cli_help_print(p_cli, NULL, 0);
+    return;
+  }
+  if (argc != 2) {
+    nrf_cli_fprintf(p_cli, NRF_CLI_ERROR, "Usage: apply_color <name>\r\n");
+    return;
+  }
+
+  hsv_color_t c;
+  ret_code_t ret = color_palette_find(argv[1], &c);
+  if (ret != NRF_SUCCESS) {
+    palette_print_err(p_cli, ret);
+    return;
+  }
+
+  app_hsv_set(c.h, c.s, c.v);
+  nrf_cli_fprintf(p_cli, NRF_CLI_NORMAL,
+                  "Color set to '%s': H=%d S=%d V=%d\r\n", argv[1], (int)c.h,
+                  (int)c.s, (int)c.v);
+}
+NRF_CLI_CMD_REGISTER(apply_color, NULL, "Apply saved color: apply_color <name>",
+                     cmd_apply_color);
+
+/* list_colors */
+static void cmd_list_colors(nrf_cli_t const *p_cli, size_t argc, char **argv) {
+  UNUSED_PARAMETER(argc);
+  UNUSED_PARAMETER(argv);
+
+  if (nrf_cli_help_requested(p_cli)) {
+    nrf_cli_help_print(p_cli, NULL, 0);
+    return;
+  }
+
+  size_t n = color_palette_count();
+  if (n == 0) {
+    nrf_cli_fprintf(p_cli, NRF_CLI_NORMAL, "No saved colors\r\n");
+    return;
+  }
+
+  nrf_cli_fprintf(p_cli, NRF_CLI_NORMAL, "Saved colors (%d/%d):\r\n", (int)n,
+                  COLOR_PALETTE_MAX);
+  for (size_t i = 0; i < n; i++) {
+    named_color_t e;
+    if (color_palette_get(i, &e)) {
+      nrf_cli_fprintf(p_cli, NRF_CLI_NORMAL, "  %d. %-12s H=%d S=%d V=%d\r\n",
+                      (int)(i + 1), e.name, (int)e.hsv.h, (int)e.hsv.s,
+                      (int)e.hsv.v);
+    }
+  }
+}
+NRF_CLI_CMD_REGISTER(list_colors, NULL, "List saved colors", cmd_list_colors);
 
 /* ------------------------------- help ------------------------------ *
  * nrf_cli_help_print() печатает справку только по активной команде и её

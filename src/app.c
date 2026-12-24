@@ -2,6 +2,7 @@
 #include "app_error.h"
 #include "app_timer.h"
 #include "btn.h"
+#include "color_pallete.h"
 #include "led.h"
 #include "nrf_log.h"
 #include "nvm_storage.h"
@@ -180,6 +181,7 @@ void app_init(void) {
 
   led_init();
   btn_init(on_button_event);
+  color_palette_init();
 
   err_code = app_timer_create(&m_app_tick_timer, APP_TIMER_MODE_REPEATED,
                               app_tick_timeout_handler);
