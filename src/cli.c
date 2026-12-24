@@ -8,6 +8,13 @@
 #include "app_error.h"
 #include "nrf_cli.h"
 #include "nrf_log.h"
+#include "app_config.h"
+
+#if APP_CLI_ENABLED
+
+#if !NRF_CLI_ENABLED
+#error "APP_CLI_ENABLED is 1, but NRF_CLI_ENABLED is 0"
+#endif
 
 #define CLI_LOG_QUEUE_SIZE 4
 
@@ -219,3 +226,10 @@ void cli_process(void) {
   cli_cdc_acm_process();
   nrf_cli_process(&m_cli_cdc_acm);
 }
+
+#else /* APP_CLI_ENABLED == 0 */
+
+void cli_init(void) {}
+void cli_process(void) {}
+
+#endif /* APP_CLI_ENABLED */

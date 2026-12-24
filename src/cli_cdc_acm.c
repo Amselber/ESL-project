@@ -9,6 +9,9 @@
 #include "nrf_drv_usbd.h"
 #include "nrf_log.h"
 #include "nrf_queue.h"
+#include "app_config.h"
+
+#if APP_CLI_ENABLED
 
 /* ------------------------------------------------------------------ *
  * Интерфейсы и эндпоинты CLI-порта (не пересекаются с лог-портом:
@@ -308,3 +311,13 @@ void cli_cdc_acm_class_append(void) {
 }
 
 void cli_cdc_acm_process(void) { tx_kick(); }
+
+#else /* APP_CLI_ENABLED == 0 */
+
+/* Заглушки: usb.c продолжает вызывать cli_cdc_acm_class_append(),
+ * но класс CDC ACM для CLI не регистрируется — устройство
+ * энумерируетcя с одним COM-портом (лог). */
+void cli_cdc_acm_class_append(void) {}
+void cli_cdc_acm_process(void) {}
+
+#endif /* APP_CLI_ENABLED */

@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#if APP_CLI_ENABLED
 #include "nrf_cli.h"
 
 #ifdef __cplusplus
@@ -39,6 +40,14 @@ void cli_cdc_acm_process(void);
 
 #ifdef __cplusplus
 }
+#endif
+#endif /* APP_CLI_ENABLED */
+
+/* Прототипы нужны всегда — при APP_CLI_ENABLED == 0 это заглушки */
+void cli_cdc_acm_class_append(void);
+
+#if APP_CLI_ENABLED
+void cli_cdc_acm_process(void);
 #endif
 
 #endif // CLI_CDC_ACM_H

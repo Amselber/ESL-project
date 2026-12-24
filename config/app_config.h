@@ -1,6 +1,10 @@
 #ifndef APP_CONFIG_H
 #define APP_CONFIG_H
 
+#ifndef APP_CLI_ENABLED
+#define APP_CLI_ENABLED 1
+#endif
+
 // <e> NRF_LOG_BACKEND_UART_ENABLED - nrf_log_backend_uart - Log UART backend
 //==========================================================
 #ifndef NRF_LOG_BACKEND_UART_ENABLED
@@ -99,6 +103,8 @@
 #define LOG_BACKEND_USB_UTILIZE_POWER_EVENTS 1
 #endif
 
+#if APP_CLI_ENABLED
+
 #define NRF_CLI_ENABLED                1
 #define NRF_CLI_ARGC_MAX               12
 #define NRF_CLI_BUILD_IN_CMDS_ENABLED  0
@@ -110,10 +116,19 @@
 #define NRF_CLI_RTT_ENABLED            0
 #define NRF_CLI_UART_ENABLED           0
 
+#else /* APP_CLI_ENABLED == 0 */
+
+#define NRF_CLI_ENABLED                0
+#define NRF_CLI_CDC_ACM_ENABLED        0
+#define NRF_CLI_RTT_ENABLED            0
+#define NRF_CLI_UART_ENABLED           0
+#define NRF_CLI_LOG_BACKEND            0
+
+#endif /* APP_CLI_ENABLED */
+
 /* Команды, зарегистрированные в самих модулях SDK (не в nrf_cli.c) */
 #define NRF_LOG_CLI_CMDS                0   /* убирает "log"    */
 #define NRF_BALLOC_CLI_CMDS             0   /* убирает "balloc" */
 #define NRF_QUEUE_CLI_CMDS              0   /* убирает "queue"  */
-#define NRF_HELP_CLI_CMDS              0   /* убирает "queue"  */
 
 #endif
