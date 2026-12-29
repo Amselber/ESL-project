@@ -8,8 +8,8 @@
 
 #include "nvm_storage.h"
 
-#define COLOR_PALETTE_MAX   10
-#define COLOR_NAME_MAX_LEN  16  /* включая '\0' */
+#define COLOR_PALETTE_MAX   NVM_PALETTE_MAX    /* 10 */
+#define COLOR_NAME_MAX_LEN  NVM_COLOR_NAME_LEN /* 16, включая '\0' */
 
 typedef struct {
   char name[COLOR_NAME_MAX_LEN];
