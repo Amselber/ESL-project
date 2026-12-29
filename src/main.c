@@ -5,9 +5,9 @@
  */
 
 #include "app.h"
-#include "cli.h"
 #include "app_error.h"
 #include "app_timer.h"
+#include "cli.h"
 #include "nrf_drv_clock.h"
 #include "nrf_drv_gpiote.h"
 #include "usb.h"
@@ -40,6 +40,23 @@ static void gpiote_init(void) {
 }
 
 /**
+ * @brief Усыпляет ядро до ближайшего события (прерывания).
+ *
+ * Последовательность WFE/SEV/WFE — та же, что в nrf_pwr_mgmt_run() из SDK:
+ *   - первый WFE: если событие уже накоплено, вернётся сразу, иначе уснёт;
+ *   - SEV + WFE: гасим событие, чтобы следующий вызов WFE точно спал.
+ *
+ * Безопасно, потому что все источники работы (RTC app_timer, USBD, GPIOTE)
+ * поднимают прерывание: если прерывание уже ожидает обработки, WFE не
+ * усыпит ядро, а вернётся сразу и цикл ещё раз всё обработает.
+ */
+static void sleep_until_event(void) {
+  __WFE();
+  __SEV();
+  __WFE();
+}
+
+/**
  * @brief Function for application main entry.
  */
 int main(void) {
@@ -52,8 +69,14 @@ int main(void) {
   app_init();
 
   while (true) {
-    app_process();
-    usb_log_cdc_process();
+    bool work = false;
+
+    work |= app_process();
+    work |= usb_log_cdc_process();
     cli_process();
+
+    if (!work) {
+      sleep_until_event();
+    }
   }
 }

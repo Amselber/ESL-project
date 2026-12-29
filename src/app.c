@@ -210,9 +210,79 @@ void app_init(void) {
   led_idx_off(LED_Y);
 }
 
-void app_process(void) {
+// void app_process(void) {
+//   // Мгновенно реагируем на события кнопки, не дожидаясь тика 20 мс
+//   if (mode_changed_flag) {
+//     mode_changed_flag = false;
+//     blink_ticks = 0;
+//     led_y_state = true;
+
+//     if (curr_mode == MODE_NO_INPUT) {
+//       led_idx_off(LED_Y);
+
+//       // Сохраняем текущий цвет в NVMC при входе в первый режим (No input)
+//       hsv_color_t color_to_save = {.h = curr_h, .s = curr_s, .v = curr_v};
+//       nvm_save_hsv(&color_to_save);
+//     } else {
+//       led_idx_on(LED_Y);
+//     }
+
+//     NRF_LOG_INFO("[APP] Mode -> %s", mode_names[curr_mode]);
+//   }
+
+//   if (hold_stopped_flag) {
+//     hold_stopped_flag = false;
+//     if (curr_mode != MODE_NO_INPUT) {
+//       NRF_LOG_INFO("[APP] New HSV(%d, %d, %d)", curr_h, curr_s, curr_v);
+//     }
+//   }
+
+//   // Ждём срабатывания таймера (каждые 20 мс) без блокировки процессора
+//   if (!tick_flag) {
+//     return;
+//   }
+//   tick_flag = false;
+
+//   // Плавное изменение параметра при удержании кнопки
+//   if (is_holding && curr_mode != MODE_NO_INPUT) {
+//     switch (curr_mode) {
+//     case MODE_HUE:
+//       curr_h = (curr_h + 1) % 360;
+//       break;
+
+//     case MODE_SATURATION:
+//       if (curr_s == 100)
+//         sat_dir = -1;
+//       else if (curr_s == 0)
+//         sat_dir = 1;
+//       curr_s = (uint8_t)((int8_t)curr_s + sat_dir);
+//       break;
+
+//     case MODE_BRIGHTNESS:
+//       if (curr_v == 100)
+//         val_dir = -1;
+//       else if (curr_v == 0)
+//         val_dir = 1;
+//       curr_v = (uint8_t)((int8_t)curr_v + val_dir);
+//       break;
+
+//     default:
+//       break;
+//     }
+
+//     update_led2_hsv(curr_h, curr_s, curr_v);
+//   }
+
+//   // Индикация текущего режима на LED_Y
+//   update_led1_indication();
+// }
+
+bool app_process(void) {
+  bool did_work = false;
+
   // Мгновенно реагируем на события кнопки, не дожидаясь тика 20 мс
   if (mode_changed_flag) {
+    did_work = true;
     mode_changed_flag = false;
     blink_ticks = 0;
     led_y_state = true;
@@ -231,6 +301,7 @@ void app_process(void) {
   }
 
   if (hold_stopped_flag) {
+    did_work = true;
     hold_stopped_flag = false;
     if (curr_mode != MODE_NO_INPUT) {
       NRF_LOG_INFO("[APP] New HSV(%d, %d, %d)", curr_h, curr_s, curr_v);
@@ -239,9 +310,10 @@ void app_process(void) {
 
   // Ждём срабатывания таймера (каждые 20 мс) без блокировки процессора
   if (!tick_flag) {
-    return;
+    return did_work;
   }
   tick_flag = false;
+  did_work = true;
 
   // Плавное изменение параметра при удержании кнопки
   if (is_holding && curr_mode != MODE_NO_INPUT) {
@@ -275,6 +347,8 @@ void app_process(void) {
 
   // Индикация текущего режима на LED_Y
   update_led1_indication();
+
+  return did_work;
 }
 
 void app_hsv_get(uint16_t *p_h, uint8_t *p_s, uint8_t *p_v) {

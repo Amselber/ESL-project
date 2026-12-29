@@ -20,10 +20,14 @@ void usb_log_cdc_init(void) {
   NRF_LOG_INFO("USB logging started, CLI on second CDC ACM");
 }
 
-void usb_log_cdc_process(void) {
+bool usb_log_cdc_process(void) {
+  bool did_work = false;
+
   while (app_usbd_event_queue_process()) {
-    /* Nothing to do */
+    did_work = true;
   }
   LOG_BACKEND_USB_PROCESS();
   NRF_LOG_PROCESS();
+
+  return did_work;
 }
